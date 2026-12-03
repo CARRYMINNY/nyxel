@@ -1,5 +1,6 @@
 --[[
-	NYXEL hub v2.0
+	NYXEL hub v2.0  |  Discord: https://discord.gg/qjVAc8Ms6n
+	Join the Discord for updates, new scripts, keys & support: https://discord.gg/qjVAc8Ms6n
 	Language (first launch) -> splash -> Platoboost key screen -> hub (CFG.KEY_SYSTEM).
 	Obfuscate this file before giving the link to players (it contains the HMAC secret).
 
@@ -18,7 +19,7 @@
 local CFG = {
 	NAME       = "Nyxel",
 	VERSION    = "v2.0",
-	DISCORD    = "",          -- FILL (optional): discord invite link
+	DISCORD    = "https://discord.gg/qjVAc8Ms6n", -- permanent invite (never expires)
 	YOUTUBE    = "",          -- FILL (optional): link of the YouTube channel
 
 	-- Key system (Platoboost). true = key screen before the hub. false = the hub opens directly.
@@ -163,12 +164,20 @@ local function fetch(url)
 	return nil, "download failed"
 end
 
-local host = "https://api.platoboost.com"
+-- api.platoboost.com now redirects to an unrelated site: never use it.
+-- A host is accepted only if it answers the real Platoboost JSON ({"success":true}) or rate-limits us.
+local HOSTS = { "https://api.platoboost.app", "https://api.platoboost.net" }
+local host = HOSTS[1]
 local function pickHost()
-	local r = http({ Url = host .. "/public/connectivity", Method = "GET" })
-	if not r or (r.StatusCode ~= 200 and r.StatusCode ~= 429) then
-		host = "https://api.platoboost.net"
+	for _, h in ipairs(HOSTS) do
+		local r = http({ Url = h .. "/public/connectivity", Method = "GET" })
+		if r and r.StatusCode == 429 then host = h; return end
+		if r and r.StatusCode == 200 then
+			local d = decode(r.Body)
+			if d and d.success == true then host = h; return end
+		end
 	end
+	host = HOSTS[1]
 end
 
 local okHwid, hwid = pcall(fHwid)
@@ -329,6 +338,8 @@ local STR = {
 		key_valid    = "Key valid %d h",
 		discord      = "Discord",
 		discord_copy = "Discord link copied.",
+		premium      = "💎  Want a Premium key? Join our Discord",
+		premium_copy = "Discord link copied! Premium keys will be announced there.",
 		home         = "Home",
 		scripts      = "Scripts",
 		account      = "Account",
@@ -404,6 +415,8 @@ local STR = {
 		key_valid    = "Clé valable %d h",
 		discord      = "Discord",
 		discord_copy = "Lien Discord copié.",
+		premium      = "💎  Envie d'une clé Premium ? Rejoins notre Discord",
+		premium_copy = "Lien Discord copié ! Les clés Premium y seront annoncées.",
 		home         = "Accueil",
 		scripts      = "Scripts",
 		account      = "Compte",
@@ -1651,7 +1664,7 @@ end
 -- ================= Key screen =================
 showKey = function(prefill, startKey)
 	local m = mark()
-	local W, HH = 420, 322
+	local W, HH = 420, 360
 	local win = window(W, HH)
 	local body = win.body
 	logo(body, 40, UDim2.fromOffset(22, 22))
@@ -1716,12 +1729,23 @@ showKey = function(prefill, startKey)
 	})
 
 	local hasDiscord = CFG.DISCORD ~= ""
+	-- premium teaser: copies the Discord invite (premium keys get announced there)
+	local premB = new("TextButton", {
+		Name = "PremiumLink", Size = UDim2.fromOffset(W - 44, 32), Position = UDim2.fromOffset(22, 290), BackgroundColor3 = C.ACCENT,
+		BackgroundTransparency = 0.82, AutoButtonColor = false, Font = F_BOLD, TextSize = 12, TextColor3 = C.TEXT,
+		Visible = hasDiscord, Parent = body,
+	}, { corner(10) })
+	local premStroke = stroke(C.ACCENT)
+	premStroke.Transparency = 0.45
+	premStroke.Parent = premB
+	premB.MouseEnter:Connect(function() tween(premB, 0.15, { BackgroundTransparency = 0.65 }) end)
+	premB.MouseLeave:Connect(function() tween(premB, 0.15, { BackgroundTransparency = 0.82 }) end)
 	local dcB = new("TextButton", {
-		Name = "DiscordLink", Size = UDim2.fromOffset(120, 16), Position = UDim2.fromOffset(22, 293), BackgroundTransparency = 1,
+		Name = "DiscordLink", Size = UDim2.fromOffset(120, 16), Position = UDim2.fromOffset(22, 333), BackgroundTransparency = 1,
 		AutoButtonColor = false, Font = F_MED, TextSize = 11, TextColor3 = C.MUTED, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "Discord", Visible = hasDiscord, Parent = body,
 	})
-	local dur = label({ Size = UDim2.fromOffset(200, 16), Position = UDim2.fromOffset(W - 222, 293), TextSize = 11, TextColor3 = C.MUTED, TextXAlignment = Enum.TextXAlignment.Right, Parent = body })
+	local dur = label({ Size = UDim2.fromOffset(200, 16), Position = UDim2.fromOffset(W - 222, 333), TextSize = 11, TextColor3 = C.MUTED, TextXAlignment = Enum.TextXAlignment.Right, Parent = body })
 
 	local infoKey, infoRaw, infoKind = "hint_start", nil, "info"
 	local function say(key, raw, kind)
@@ -1740,6 +1764,7 @@ showKey = function(prefill, startKey)
 		getB:SetText(T("get_key"))
 		goB:SetText(T("validate"))
 		dur.Text = string.format(T("key_valid"), CFG.KEY_HOURS)
+		premB.Text = T("premium")
 		langB:SetText((LANG == "fr") and "FR" or "EN")
 		say(infoKey, infoRaw, infoKind)
 	end)
@@ -1760,6 +1785,10 @@ showKey = function(prefill, startKey)
 	langB:OnClick(function() setLang((LANG == "fr") and "en" or "fr") end)
 	closeB:OnClick(close)
 	dcB.MouseButton1Click:Connect(function() if fClipboard then fClipboard(CFG.DISCORD); say("discord_copy") end end)
+	premB.MouseButton1Click:Connect(function()
+		if fClipboard then fClipboard(CFG.DISCORD); say("premium_copy", nil, "good")
+		else say(nil, CFG.DISCORD) end
+	end)
 
 	getB:OnClick(function()
 		if not fRequest then say("no_request", nil, "bad"); return end
@@ -1911,6 +1940,7 @@ local function boot()
 		openHub(nil, nil)
 		return
 	end
+	print("[NYXEL] Discord (updates, keys, support): " .. CFG.DISCORD)
 	pickHost()
 	local key, at = readSaved()
 	local ok, kind = false, nil
