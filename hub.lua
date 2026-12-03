@@ -28,6 +28,9 @@ local CFG = {
 	SECRET     = "f32228e4-0ccc-4d59-b0a2-5a4b09eb1878", -- HMAC secret (Platoboost > Settings). Obfuscate before release.
 	USE_NONCE  = true,
 	KEY_HOURS  = 24,          -- must match "Key duration" in the Platoboost settings
+	-- Premium = gift keys made in Platoboost > Gifts whose value starts with this prefix (e.g. KEY_PREM_7F2A).
+	-- The server still decides if a key is valid; this only shows "Premium" instead of the 24 h countdown.
+	PREMIUM_PREFIX = "KEY_PREM",
 	TOGGLE_KEY = Enum.KeyCode.RightShift,
 
 	-- Logo: a PNG downloaded once from this link (put logo.png next to hub.lua on GitHub).
@@ -339,7 +342,8 @@ local STR = {
 		discord      = "Discord",
 		discord_copy = "Discord link copied.",
 		premium      = "💎  Want a Premium key? Join our Discord",
-		premium_copy = "Discord link copied! Premium keys will be announced there.",
+		premium_copy = "Discord link copied! Open a ticket in #support for a Premium key.",
+		premium_label = "Premium",
 		home         = "Home",
 		scripts      = "Scripts",
 		account      = "Account",
@@ -416,7 +420,8 @@ local STR = {
 		discord      = "Discord",
 		discord_copy = "Lien Discord copié.",
 		premium      = "💎  Envie d'une clé Premium ? Rejoins notre Discord",
-		premium_copy = "Lien Discord copié ! Les clés Premium y seront annoncées.",
+		premium_copy = "Lien Discord copié ! Ouvre un ticket dans #support pour une clé Premium.",
+		premium_label = "Premium",
 		home         = "Accueil",
 		scripts      = "Scripts",
 		account      = "Compte",
@@ -872,6 +877,7 @@ local function writeSaved(key, at) if writefile then pcall(writefile, CFG.SAVE, 
 local function clearSaved() if delfile and isfile and isfile(CFG.SAVE) then pcall(delfile, CFG.SAVE) end end
 
 local function fmtLeft(sec)
+	if sec == math.huge then return T("premium_label") end
 	if sec <= 0 then return T("expired") end
 	local h, m = math.floor(sec / 3600), math.floor(sec % 3600 / 60)
 	if h > 0 then return string.format("%d h %02d", h, m) end
@@ -1629,9 +1635,11 @@ local function openHub(key, keyAt)
 	bind(RunService.RenderStepped, function() frames = frames + 1 end)
 	local started = os.time()
 	badge.frame.Visible = CFG.KEY_SYSTEM
+	local pfx = CFG.PREMIUM_PREFIX or ""
+	local isPremium = pfx ~= "" and type(key) == "string" and key:sub(1, #pfx) == pfx
 	local function tick()
 		local total = CFG.KEY_HOURS * 3600
-		local left = (keyAt or started) + total - os.time()
+		local left = isPremium and math.huge or ((keyAt or started) + total - os.time())
 		if CFG.KEY_SYSTEM then badge:Set(fmtLeft(left), left > 0 and C.GOOD or C.BAD, true) end
 		for i = 1, #hub.tickFns do pcall(hub.tickFns[i], left, math.clamp(left / total, 0, 1), fps, ping, os.time() - started) end
 	end
