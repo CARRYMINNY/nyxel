@@ -383,6 +383,7 @@ local STR = {
 		acc_time     = "Time left",
 		acc_system   = "Key system",
 		free_key     = "Free key",
+		premium_key  = "Premium key",
 		copy         = "Copy",
 		key_copied   = "Key copied.",
 		change_key   = "Change key",
@@ -461,6 +462,7 @@ local STR = {
 		acc_time     = "Temps restant",
 		acc_system   = "Système de clé",
 		free_key     = "Clé gratuite",
+		premium_key  = "Clé Premium",
 		copy         = "Copier",
 		key_copied   = "Clé copiée.",
 		change_key   = "Changer de clé",
@@ -1405,7 +1407,12 @@ local function hubAccount(hub)
 	local plan = chip(prof)
 	plan.frame.AnchorPoint = Vector2.new(1, 0)
 	plan.frame.Position = UDim2.new(1, -14, 0, 14)
-	i18n(function() plan:Set(T(CFG.KEY_SYSTEM and "free_key" or "free_access"), C.CYAN, true) end)
+	local pfx0 = CFG.PREMIUM_PREFIX or ""
+	local premKey = CFG.KEY_SYSTEM and pfx0 ~= "" and type(key) == "string" and key:sub(1, #pfx0) == pfx0
+	i18n(function()
+		if premKey then plan:Set(T("premium_key"), C.GOOD, true)
+		else plan:Set(T(CFG.KEY_SYSTEM and "free_key" or "free_access"), C.CYAN, true) end
+	end)
 
 	local y = 94
 	local buttons = {}
