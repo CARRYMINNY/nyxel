@@ -187,7 +187,7 @@ do
     -- (wrapped: if anything here fails, the script keeps working in English)
     local okFR, errFR = pcall(function()
         -- NYXEL: French mode. English texts stay the source; with French on, every text of this window is shown translated.
-        -- The language follows the NYXEL hub (nyxel_lang.txt) and can be switched in Misc > Language.
+        -- Always starts in English; French is picked in Misc > Language (saved in nyxel_tffa_lang.txt).
         local FR = {
             ["Search"] = "Rechercher", ["Do you want to close this window"] = "Voulez-vous fermer cette fenêtre",
             ["No"] = "Non", ["Yes"] = "Oui",
@@ -348,14 +348,14 @@ do
             { "^(.-): error$", "%1 : erreur" },
         }
 
-        local lang = nil
+        local lang = "en"
         pcall(function()
-            if isfile and readfile and isfile("nyxel_lang.txt") then
-                local v = readfile("nyxel_lang.txt")
-                if v == "fr" or v == "en" then lang = v end
+            if isfile and readfile and isfile("nyxel_tffa_lang.txt") then
+                local v = readfile("nyxel_tffa_lang.txt")
+                if v == "fr" then lang = "fr" end
             end
         end)
-        if not lang then
+        if false then -- no locale detection: English unless picked
             local okL, loc = pcall(function() return lp.LocaleId end)
             lang = (okL and type(loc) == "string" and loc:sub(1, 2) == "fr") and "fr" or "en"
         end
@@ -417,7 +417,7 @@ do
             set = function(v)
                 if v ~= "fr" and v ~= "en" then return end
                 lang = v
-                pcall(function() if writefile then writefile("nyxel_lang.txt", v) end end)
+                pcall(function() if writefile then writefile("nyxel_tffa_lang.txt", v) end end)
                 for o in pairs(tracked) do
                     if o.Parent then show(o) end
                 end
