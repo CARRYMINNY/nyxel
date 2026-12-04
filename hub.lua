@@ -18,7 +18,7 @@
 
 local CFG = {
 	NAME       = "Nyxel",
-	VERSION    = "v3.0.1",
+	VERSION    = "v3.0.2",
 	DISCORD    = "https://discord.gg/qjVAc8Ms6n", -- permanent invite (never expires)
 	YOUTUBE    = "",          -- FILL (optional): link of the YouTube channel
 
@@ -43,7 +43,10 @@ local CFG = {
 	-- places = {} -> universal. universe (optional) = the game's universe id: the script then matches every
 	-- place of that game (lobby, matches...). Pictures, names and player counts come live from Roblox.
 	-- builtin = "universal" -> the script shipped inside this file. A url that still contains FILL shows "Soon".
+	-- ownWindow = true -> the script opens its own window: the hub folds into its bubble once the script is running.
 	SCRIPTS = {
+		{ name = "Throw Food For Animals", places = { 120219252362013 }, universe = 10766972131,
+			url = "https://raw.githubusercontent.com/CARRYMINNY/nyxel/main/tffa_v3.lua", ownWindow = true },
 		{ name = "Universal", places = {}, builtin = "universal" },
 		-- game script example: { name = "My game", places = { 123456 }, universe = 654321, url = "https://.../script.lua" },
 	},
@@ -51,6 +54,8 @@ local CFG = {
 	ICONS = { home = "⌂", scripts = "▦", account = "◉", settings = "⚙" },
 
 	SAVE       = "nyxel_key.txt",
+	PICK_SAVE  = "nyxel_pick.txt",  -- game picked with Join: started by itself once the teleport is done
+	SELF_URL   = "https://raw.githubusercontent.com/CARRYMINNY/nyxel/main/hub.lua", -- reopened after a Join teleport
 	LANG_SAVE  = "nyxel_lang.txt",
 	BIND_SAVE  = "nyxel_bind.txt",
 	SFX_SAVE   = "nyxel_sfx.txt",
@@ -2202,6 +2207,11 @@ local function hubScripts(hub)
 			if c.soon then return end
 			if c.state == "other" then
 				notify(string.format(T("joining"), c.name()))
+				pcall(function() if writefile then writefile(CFG.PICK_SAVE, c.s.name) end end)
+				pcall(function()
+					local queue = queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport
+					if queue then queue('loadstring(game:HttpGet("' .. CFG.SELF_URL .. '"))()') end
+				end)
 				pcall(function() game:GetService("TeleportService"):Teleport(c.place, LP) end)
 			else
 				hub.run(c)
@@ -2295,6 +2305,7 @@ local function hubScripts(hub)
 			if ok then
 				hub.setStatus("loaded", c.name())
 				notify(string.format(T("n_loaded"), c.name()), "good")
+				if c.s.ownWindow and hub.setShown then hub.setShown(false) end
 			else
 				hub.loaded[c] = nil
 				hub.setStatus("error")
@@ -2613,6 +2624,7 @@ local function openHub(key, keyAt)
 			end)
 		end
 	end
+	hub.setShown = setShown
 	minB:OnClick(function() setShown(false) end)
 	bubbleHit.MouseButton1Click:Connect(function() if not bubbleDrag.moved then setShown(true) end end)
 
@@ -2685,17 +2697,29 @@ local function openHub(key, keyAt)
 		if hub.alive then burst(win.root, UDim2.fromScale(0.5, 0.5), 26) end
 	end)
 
-	-- the script made for this game starts by itself; otherwise Universal is only offered
+	-- the player picks the game in Scripts. A game picked with Join from another game starts by itself here.
+	local picked = nil
+	pcall(function()
+		if isfile and readfile and isfile(CFG.PICK_SAVE) then
+			picked = readfile(CFG.PICK_SAVE)
+			if delfile then delfile(CFG.PICK_SAVE) elseif writefile then writefile(CFG.PICK_SAVE, "") end
+		end
+	end)
 	local mine, universal = nil, nil
 	for _, c in ipairs(hub.cards) do
 		if c.state == "this" and not c.soon and not mine then mine = c end
 		if c.s.builtin == "universal" and not universal then universal = c end
 	end
-	if mine and hub.run then
-		hub.run(mine)
-	elseif universal and hub.offer then
+	if universal and hub.offer and not mine then
 		hub.offerCard = universal
 		hub.offer.Visible = true
+	end
+	if mine and picked == mine.s.name and hub.run then
+		hub.run(mine)
+	else
+		task.delay(0.9, function()
+			if hub.alive and hub.show then hub.show("scripts") end
+		end)
 	end
 	return hub
 end
