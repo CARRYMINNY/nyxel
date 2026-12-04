@@ -1,5 +1,5 @@
 --[[
-	NYXEL hub v3.0  |  Discord: https://discord.gg/qjVAc8Ms6n
+	NYXEL hub v3.0.1  |  Discord: https://discord.gg/qjVAc8Ms6n
 	Join the Discord for updates, new scripts, keys & support: https://discord.gg/qjVAc8Ms6n
 	Splash -> Platoboost key screen -> hub (CFG.KEY_SYSTEM). Starts in English; EN/FR switch on the key screen and in Settings.
 	Obfuscate this file before giving the link to players (it contains the HMAC secret).
@@ -18,7 +18,7 @@
 
 local CFG = {
 	NAME       = "Nyxel",
-	VERSION    = "v3.0",
+	VERSION    = "v3.0.1",
 	DISCORD    = "https://discord.gg/qjVAc8Ms6n", -- permanent invite (never expires)
 	YOUTUBE    = "",          -- FILL (optional): link of the YouTube channel
 
@@ -38,14 +38,14 @@ local CFG = {
 	LOGO_URL   = "https://raw.githubusercontent.com/CARRYMINNY/nyxel/main/logo.png",
 	LOGO       = "",
 
-	DEMO       = true,        -- shows a "UI preview" entry in Scripts. Set to false before release.
+	DEMO       = false,       -- true shows a "UI preview" entry in Scripts (to judge the interface without a real script).
 
 	-- places = {} -> universal. universe (optional) = the game's universe id: the script then matches every
 	-- place of that game (lobby, matches...). Pictures, names and player counts come live from Roblox.
 	-- builtin = "universal" -> the script shipped inside this file. A url that still contains FILL shows "Soon".
 	SCRIPTS = {
-		{ name = "Bedwars", places = { 6872265039 }, universe = 2619619496, url = "https://FILL/bedwars.lua" }, -- FILL: url
 		{ name = "Universal", places = {}, builtin = "universal" },
+		-- game script example: { name = "My game", places = { 123456 }, universe = 654321, url = "https://.../script.lua" },
 	},
 
 	ICONS = { home = "⌂", scripts = "▦", account = "◉", settings = "⚙" },
@@ -1218,6 +1218,49 @@ local function logo(parent, size, pos, anchor)
 	return box
 end
 
+-- Small night scene used as the picture of the built-in script: glow, a few stars, the moon.
+local function moonArt(parent, size)
+	halo(parent, UDim2.fromScale(0.5, 0.5), size * 3, C.CYAN, 0.03, 1)
+	for _ = 1, 14 do
+		local d = (math.random() < 0.3) and 3 or 2
+		new("Frame", {
+			Position = UDim2.fromScale(0.04 + math.random() * 0.92, 0.08 + math.random() * 0.84), Size = UDim2.fromOffset(d, d),
+			BackgroundColor3 = C.WHITE, BackgroundTransparency = 0.15 + math.random() * 0.5, Parent = parent,
+		}, { round() })
+	end
+	local m = logo(parent, size, UDim2.fromScale(0.5, 0.5), MID)
+	stroke(C.LILAC, 0.55).Parent = m
+	return m
+end
+
+-- Roblox pictures (rbxthumb) normally load by themselves. When one has not loaded after a few seconds, its address
+-- is asked to the public thumbnails API (no key needed) and a cached copy is shown instead.
+local function ensureImage(img, apiUrl, file)
+	task.spawn(function()
+		task.wait(3)
+		if not img.Parent then return end
+		local okL, isL = pcall(function() return img.IsLoaded end)
+		if okL and isL then return end
+		local d = getJSON(apiUrl)
+		local t = d and type(d.data) == "table" and d.data[1]
+		if type(t) == "table" and type(t.thumbnails) == "table" then t = t.thumbnails[1] end
+		if type(t) == "table" and type(t.imageUrl) == "string" and t.imageUrl ~= "" then
+			local a = cacheImage(t.imageUrl, file, true)
+			if a and img.Parent then img.Image = a end
+		end
+	end)
+end
+local THUMB_API = "https://thumbnails.roblox.com/v1/"
+local function avatarApi(userId)
+	return THUMB_API .. "users/avatar-headshot?userIds=" .. num(userId) .. "&size=150x150&format=Png&isCircular=false"
+end
+local function iconApi(universe)
+	return THUMB_API .. "games/icons?universeIds=" .. num(universe) .. "&returnPolicy=PlaceHolder&size=150x150&format=Png&isCircular=false"
+end
+local function thumbApi(universe)
+	return THUMB_API .. "games/multiget/thumbnails?universeIds=" .. num(universe) .. "&countPerUniverse=1&defaults=true&size=768x432&format=Png&isCircular=false"
+end
+
 local function brand(parent, pos, size, textSize)
 	local l = label({ Size = size, Position = pos, Text = CFG.NAME, Font = F_BOLD, TextSize = textSize or 17, TextColor3 = C.WHITE, Parent = parent })
 	gradient(0, GRAD_TXT).Parent = l
@@ -1890,6 +1933,7 @@ local function hubSidebar(hub)
 		Image = "rbxthumb://type=AvatarHeadShot&id=" .. num(LP.UserId) .. "&w=150&h=150", Parent = side,
 	}, { round() })
 	glowStroke(av, 0.2, 1.5)
+	ensureImage(av, avatarApi(LP.UserId), "nyxel_avatar.png")
 	label({ Size = UDim2.new(1, -78, 0, 16), Position = UDim2.new(0, 64, 1, -60), Text = LP.DisplayName, Font = F_BOLD, TextSize = 12, Parent = side })
 	label({ Size = UDim2.new(1, -78, 0, 14), Position = UDim2.new(0, 64, 1, -42), Text = "@" .. LP.Name, TextSize = 10, TextColor3 = C.MUTED, Parent = side })
 end
@@ -1958,20 +2002,10 @@ local function hubHome(hub)
 		local ok, info = pcall(function() return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId) end)
 		if ok and type(info) == "table" and info.Name and not Live.info[uni] and nameL.Parent then nameL.Text = info.Name end
 	end)
-	-- if the direct thumbnail did not load, ask the Roblox thumbnails API for it
-	task.spawn(function()
-		task.wait(3)
-		if not hub.alive or uni == 0 then return end
-		local okL, isL = pcall(function() return thumb.IsLoaded end)
-		if okL and isL then return end
-		local d = getJSON("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=" .. num(uni)
-			.. "&countPerUniverse=1&defaults=true&size=768x432&format=Png&isCircular=false")
-		local t = d and d.data and d.data[1] and d.data[1].thumbnails and d.data[1].thumbnails[1]
-		if t and type(t.imageUrl) == "string" and t.imageUrl ~= "" then
-			local a = cacheImage(t.imageUrl, "nyxel_thumb.png", true)
-			if a and thumb.Parent then thumb.Image = a end
-		end
-	end)
+	if uni ~= 0 then
+		ensureImage(thumb, thumbApi(uni), "nyxel_thumb.png")
+		ensureImage(icon, iconApi(uni), "nyxel_icon.png")
+	end
 
 	-- stat tiles
 	local tiles = new("Frame", { Size = UDim2.new(1, 0, 0, 74), BackgroundTransparency = 1, LayoutOrder = 2, Parent = home })
@@ -2008,7 +2042,7 @@ local function hubHome(hub)
 		LayoutOrder = 3, Visible = false, Parent = home,
 	}, 14)
 	local oTile = new("Frame", { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(16, 16), BackgroundColor3 = C.WHITE, Parent = offer }, { corner(12), gradient(60) })
-	label({ Size = UDim2.fromScale(1, 1), Text = "✦", TextSize = 20, Font = F_BOLD, TextColor3 = C.WHITE, TextXAlignment = CENTER, Parent = oTile })
+	logo(oTile, 44)
 	local oTitle = label({ Size = UDim2.new(1, -250, 0, 18), Position = UDim2.fromOffset(74, 19), Font = F_BOLD, TextSize = 14, Parent = offer })
 	local oSub = label({ Size = UDim2.new(1, -250, 0, 16), Position = UDim2.fromOffset(74, 40), TextSize = 11, TextColor3 = C.MUTED, Parent = offer })
 	local oBtn = Btn({ Name = "OfferUniversal", Size = UDim2.fromOffset(150, 36), Position = UDim2.new(1, -166, 0.5, -18), TextSize = 12, Parent = offer })
@@ -2098,20 +2132,32 @@ local function hubScripts(hub)
 		local banner = new("Frame", {
 			Size = UDim2.new(1, -16, 0, 72), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = C.WHITE, ClipsDescendants = true, Parent = f,
 		}, { corner(10), gradient(35) })
-		label({ Size = UDim2.fromScale(1, 1), Text = glyph, TextSize = 28, Font = F_BOLD, TextColor3 = C.WHITE, TextTransparency = 0.25, TextXAlignment = CENTER, Parent = banner })
+		if not s.builtin then
+			label({ Size = UDim2.fromScale(1, 1), Text = glyph, TextSize = 28, Font = F_BOLD, TextColor3 = C.WHITE, TextTransparency = 0.25, TextXAlignment = CENTER, Parent = banner })
+		end
 		local bannerImg = new("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, Parent = banner }, { corner(10) })
 		local bShade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.BG0, Parent = banner }, { corner(10) })
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.85, 0.25), Parent = bShade })
+		if s.builtin then moonArt(banner, 46) end -- the built-in script has its own picture
 		local tag = chip(banner)
 		tag.frame.Position = UDim2.fromOffset(8, 8)
 
 		local tileF = new("Frame", { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(10, 94), BackgroundColor3 = C.WHITE, Parent = f }, { corner(10), gradient(60) })
-		label({ Size = UDim2.fromScale(1, 1), Text = glyph, TextSize = 17, Font = F_BOLD, TextColor3 = C.WHITE, TextXAlignment = CENTER, Parent = tileF })
+		if s.builtin then
+			logo(tileF, 40)
+		else
+			label({ Size = UDim2.fromScale(1, 1), Text = glyph, TextSize = 17, Font = F_BOLD, TextColor3 = C.WHITE, TextXAlignment = CENTER, Parent = tileF })
+		end
 		local img = new("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = tileF }, { corner(10) })
 		function c.setArt()
 			if c.universe and c.universe ~= 0 then
 				img.Image = "rbxthumb://type=GameIcon&id=" .. num(c.universe) .. "&w=150&h=150"
 				bannerImg.Image = "rbxthumb://type=GameThumbnail&id=" .. num(c.universe) .. "&w=768&h=432"
+				if not c.artAsked then
+					c.artAsked = true
+					ensureImage(img, iconApi(c.universe), "nyxel_icon_" .. num(c.universe) .. ".png")
+					ensureImage(bannerImg, thumbApi(c.universe), "nyxel_thumb_" .. num(c.universe) .. ".png")
+				end
 			elseif c.place then
 				img.Image = "rbxthumb://type=Asset&id=" .. num(c.place) .. "&w=150&h=150"
 			end
@@ -2296,6 +2342,7 @@ local function hubAccount(hub)
 		Image = "rbxthumb://type=AvatarHeadShot&id=" .. num(LP.UserId) .. "&w=150&h=150", Parent = prof,
 	}, { round() })
 	glowStroke(av, 0.05, 2)
+	ensureImage(av, avatarApi(LP.UserId), "nyxel_avatar.png")
 	label({ Size = UDim2.new(1, -250, 0, 24), Position = UDim2.fromOffset(102, 26), Text = LP.DisplayName, Font = F_BOLD, TextSize = 19, Parent = prof })
 	label({ Size = UDim2.new(1, -250, 0, 16), Position = UDim2.fromOffset(102, 54), Text = "@" .. LP.Name, TextSize = 12, TextColor3 = C.MUTED, Parent = prof })
 	local plan = chip(prof)
