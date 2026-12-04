@@ -542,7 +542,7 @@ local function setTab(name)
 end
 
 -- unduh ikon sekali, simpan di folder lokal executor
-local ICON_BASE = "https://raw.githubusercontent.com/CARRYMINNY/nyxel/main/icons/"
+local ICON_BASE = "https://raw.githubusercontent.com/CARRYMINNY/nyxel/main/"
 local function iconAsset(file)
     local ICON_VER = "1" -- naikkan angka ini setiap kali ganti icon di repo
     local path = "nyxel_icons/v" .. ICON_VER .. "_" .. file
