@@ -183,6 +183,251 @@ local ok = pcall(function() gui.Parent = (gethui and gethui()) or game:GetServic
 if not ok or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
 getgenv().ThrowUI = gui
 
+do
+    -- (wrapped: if anything here fails, the script keeps working in English)
+    local okFR, errFR = pcall(function()
+        -- NYXEL: French mode. English texts stay the source; with French on, every text of this window is shown translated.
+        -- The language follows the NYXEL hub (nyxel_lang.txt) and can be switched in Misc > Language.
+        local FR = {
+            ["Search"] = "Rechercher", ["Do you want to close this window"] = "Voulez-vous fermer cette fenêtre",
+            ["No"] = "Non", ["Yes"] = "Oui",
+            ["Main"] = "Accueil", ["Sell"] = "Vente", ["Pet"] = "Pets", ["Misc"] = "Divers",
+            ["(no configs yet)"] = "(aucune config)",
+            ["Tap bonus button not found"] = "Bouton du bonus introuvable",
+            ["Bonus stopped, checking training again..."] = "Bonus arrêté, nouvelle vérification du training...",
+            ["Start error"] = "Erreur au démarrage",
+            ["Training already running (Busy)"] = "Training déjà en cours (occupé)",
+            ["Teleporting to the training circle..."] = "Téléportation vers le cercle de training...",
+            ["Training circle not found"] = "Cercle de training introuvable",
+            ["Training running"] = "Training en cours",
+            ["Auto Throw is on, Auto Training cancelled"] = "Lancer auto actif, training auto annulé",
+            ["Stopping training..."] = "Arrêt du training...",
+            ["Training stopped"] = "Training arrêté",
+            ["Buy Food: last food reached"] = "Achat nourriture : dernière nourriture atteinte",
+            ["Buy Food: error"] = "Achat nourriture : erreur",
+            ["Upgrade Bar: error"] = "Amélioration barre : erreur",
+            ["Equip Food: no food to equip"] = "Équiper nourriture : rien à équiper",
+            ["clone failed"] = "copie impossible",
+            ["Start: unknown reply"] = "Départ : réponse inconnue",
+            ["TooFar again: check the throw line"] = "Trop loin encore : vérifie la ligne de lancer",
+            ["TooFar, going back to the throw spot..."] = "Trop loin, retour au point de lancer...",
+            ["TooFar: throw spot not found"] = "Trop loin : point de lancer introuvable",
+            ["Busy, resetting the throw"] = "Occupé, réinitialisation du lancer",
+            ["Resolve failed"] = "Échec du lancer",
+            ["Teleporting to the throw line..."] = "Téléportation vers la ligne de lancer...",
+            ["Auto Training is on, Auto Throw cancelled"] = "Training auto actif, lancer auto annulé",
+            ["Auto Index is on, Auto Throw cancelled"] = "Index auto actif, lancer auto annulé",
+            ["Stopping throws..."] = "Arrêt des lancers...",
+            ["Throws stopped"] = "Lancers arrêtés",
+            ["Auto Execute off"] = "Auto-exécution désactivée",
+            ["Auto Execute on"] = "Auto-exécution activée",
+            ["This executor has no queue_on_teleport"] = "Cet exécuteur n'a pas queue_on_teleport",
+            ["Auto Execute on (runs again after a server hop)"] = "Auto-exécution activée (se relance après un changement de serveur)",
+            ["Welcome"] = "Bienvenue", ["Data Ping"] = "Ping", ["User : -"] = "Utilisateurs : -", ["Online : -"] = "En ligne : -",
+            ["Online : err"] = "En ligne : erreur",
+            ["Updates, keys, support - tap to copy the link"] = "Mises à jour, clés, support - touche pour copier le lien",
+            ["Link copied!"] = "Lien copié !",
+            ["Throw"] = "Lancer", ["Throw Power"] = "Puissance de lancer", ["Auto Throw"] = "Lancer auto",
+            ["Throws food automatically"] = "Lance la nourriture automatiquement",
+            ["Area"] = "Zone", ["Pick a target, then press Set"] = "Choisis une cible, puis appuie sur Valider", ["Set"] = "Valider",
+            ["Sending..."] = "Envoi...",
+            ["Can't read max power, open the Throw Power slider"] = "Puissance max illisible, ouvre le curseur Puissance de lancer",
+            ["Auto Index"] = "Index auto", ["Hunts animals missing from your Index"] = "Cherche les animaux qui manquent à ton Index",
+            ["Auto Claim Index Rewards"] = "Récupérer les récompenses d'Index",
+            ["Periodically claims all unlocked Index/Collection rewards"] = "Récupère régulièrement les récompenses d'Index/Collection débloquées",
+            ["Auto Index not started"] = "Index auto pas démarré",
+            ["Loading game data..."] = "Chargement des données du jeu...",
+            ["Game data unreadable (game still loading?)"] = "Données du jeu illisibles (jeu encore en chargement ?)",
+            ["Game data ready"] = "Données du jeu prêtes",
+            ["Reading player data..."] = "Lecture des données joueur...",
+            ["Player data not ready yet..."] = "Données joueur pas encore prêtes...",
+            ["Max power unreadable"] = "Puissance max illisible",
+            ["Counting Index..."] = "Calcul de l'Index...",
+            ["Auto Index stopped before starting"] = "Index auto arrêté avant de démarrer",
+            ["Turn off Auto Training first"] = "Désactive d'abord le training auto",
+            ["Starting Auto Index..."] = "Démarrage de l'Index auto...",
+            ["Auto Index stopped"] = "Index auto arrêté",
+            ["Auto Training is on, Auto Index stopped"] = "Training auto actif, Index auto arrêté",
+            ["Food"] = "Nourriture", ["Auto Buy Food"] = "Achat auto de nourriture",
+            ["Buys the next food when you can afford it"] = "Achète la nourriture suivante dès que tu peux",
+            ["Auto Equip Best Food"] = "Équiper la meilleure nourriture",
+            ["Equips the best food you own"] = "Équipe la meilleure nourriture que tu as",
+            ["Auto Training"] = "Training auto", ["Trains and taps the bonus automatically"] = "S'entraîne et tape le bonus tout seul",
+            ["Note: Auto Tap Bonus is already included in Auto Training"] = "Note : le bonus auto est déjà inclus dans le training auto",
+            ["Upgrade"] = "Amélioration", ["Auto Upgrade Bar"] = "Améliorer la barre auto",
+            ["Upgrades the training bar every 10s"] = "Améliore la barre de training toutes les 10 s",
+            ["Auto Sell"] = "Vente auto", ["Sells small animals every 60s (pen is safe)"] = "Vend les petits animaux toutes les 60 s (l'enclos est protégé)",
+            ["Equip Best"] = "Équiper le meilleur", ["Sell All"] = "Tout vendre",
+            ["Auto Equip Best"] = "Équiper les meilleurs auto", ["Equips your best animals every 30s"] = "Équipe tes meilleurs animaux toutes les 30 s",
+            ["Plot"] = "Terrain", ["Auto Upgrade Plot"] = "Améliorer le terrain auto",
+            ["Upgrades pen capacity every 10s"] = "Agrandit l'enclos toutes les 10 s", ["Upgrade Plot"] = "Améliorer le terrain",
+            ["Deep Freeze is not available in this game version"] = "Deep Freeze n'est pas dispo dans cette version du jeu",
+            ["Next Freeze : -"] = "Prochain gel : -", ["Deep Freeze ended"] = "Deep Freeze terminé",
+            ["Freeze over: power restored"] = "Gel terminé : puissance rétablie",
+            ["Auto Throw Frozen Zone"] = "Lancer auto en zone gelée",
+            ["Targets frozen zones you lack. Needs Auto Throw"] = "Vise les zones gelées qui te manquent. Nécessite le lancer auto",
+            ["Auto Place Pieces"] = "Placer les pièces auto", ["Places pieces after each freeze"] = "Place les pièces après chaque gel",
+            ["Auto Claim Advent"] = "Récupérer l'Avent auto", ["Claims the daily reward"] = "Récupère la récompense du jour",
+            ["Next Freeze : loading"] = "Prochain gel : chargement", ["Target : loading"] = "Cible : chargement",
+            ["Pieces : loading"] = "Pièces : chargement", ["Target : -"] = "Cible : -",
+            ["Sends animals at or above Min. Value to Discord"] = "Envoie sur Discord les animaux à partir de la valeur min.",
+            ["Your executor does not support HTTP requests"] = "Ton exécuteur ne gère pas les requêtes HTTP",
+            ["Set a valid webhook URL first"] = "Mets d'abord une URL de webhook valide",
+            ["URL Webhook"] = "URL du webhook", ["Paste webhook URL"] = "Colle l'URL du webhook",
+            ["Invalid webhook URL"] = "URL de webhook invalide", ["Min. Value"] = "Valeur min.",
+            ["Invalid Min. Value, example: 500K or 1.5M"] = "Valeur min. invalide, exemple : 500K ou 1.5M",
+            ["Failed to send to Discord"] = "Échec de l'envoi sur Discord",
+            ["Auto Load Config"] = "Chargement auto de config", ["Config Name"] = "Nom de la config",
+            ["Write config name here"] = "Écris le nom de la config ici", ["Select Config"] = "Choisir une config",
+            ["Save Config"] = "Sauver la config", ["This executor cannot save files"] = "Cet exécuteur ne peut pas enregistrer de fichiers",
+            ["Type a config name first"] = "Écris d'abord un nom de config",
+            ["Could not write the config file"] = "Impossible d'écrire le fichier de config",
+            ["Load Config"] = "Charger la config", ["Pick a config first"] = "Choisis d'abord une config",
+            ["Delete Config"] = "Supprimer la config", ["Delete"] = "Supprimer", ["Inactive"] = "Inactif",
+            ["Visual"] = "Visuel", ["Performance Boost"] = "Boost de performance",
+            ["Removes textures and effects for higher FPS"] = "Retire textures et effets pour plus de FPS",
+            ["ESP Player"] = "ESP joueurs", ["Shows player names and distance"] = "Affiche le nom et la distance des joueurs",
+            ["Hides your character (client side)"] = "Cache ton personnage (côté client)",
+            ["Other"] = "Autre", ["Auto Execute"] = "Auto-exécution",
+            ["Re-runs the script after a rejoin or teleport"] = "Relance le script après un rejoin ou une téléportation",
+            ["Prevents idle kicks"] = "Évite les kicks pour inactivité",
+            ["Auto Reconnect"] = "Reconnexion auto", ["Rejoins if you disconnect or get kicked"] = "Revient si tu es déconnecté ou kické",
+            ["Auto Reconnect off"] = "Reconnexion auto désactivée", ["Auto Reconnect on"] = "Reconnexion auto activée",
+            ["Rejoin failed 5 times, Auto Reconnect stopped"] = "Rejoin raté 5 fois, reconnexion auto arrêtée",
+            ["Last state restored"] = "Dernier état restauré", ["Language"] = "Langue",
+        }
+        local PAT = {
+            { "^Tap: (.-)  |  Extra Reps: (.-)  |  ID: (.*)$", "Taps : %1  |  Reps bonus : %2  |  ID : %3" },
+            { "^Could not press the tap bonus %(ID (.*)%)$", "Impossible de taper le bonus (ID %1)" },
+            { "^Pressed, but the 2x text did not show %(ID (.*)%)$", "Tapé, mais le 2x n'est pas apparu (ID %1)" },
+            { "^Start refused: (.*)$", "Départ refusé : %1" },
+            { "^Error: (.*)$", "Erreur : %1" },
+            { "^Upgrade Bar: (.*)$", "Amélioration barre : %1" },
+            { "^Bought food #(.*)$", "Nourriture achetée #%1" },
+            { "^Buy Food #(%d+): (.*)$", "Achat nourriture #%1 : %2" },
+            { "^Best food #(.-) equipped$", "Meilleure nourriture #%1 équipée" },
+            { "^Equipped food #(.*)$", "Nourriture équipée #%1" },
+            { "^Equip Food #(%d+): (.*)$", "Équiper nourriture #%1 : %2" },
+            { "^Throw #(%d+): (.*)$", "Lancer #%1 : %2" },
+            { "^Power (.-)  |  Lands in: (.*)$", "Puissance %1  |  Atterrit : %2" },
+            { "^Power (.*)$", "Puissance %1" },
+            { "^Failed: server replied power 0$", "Échec : le serveur a répondu puissance 0" },
+            { "^Failed: rejected: (.*)$", "Échec : refusé : %1" },
+            { "^Failed: (.*)$", "Échec : %1" },
+            { "^Auto Index: tier (.*)$", "Index auto : palier %1" },
+            { "^(.-): power (.-) | left (.*)$", "%1 : puissance %2 | reste %3" },
+            { "^(.-): new animal, left (.*)$", "%1 : nouvel animal, reste %2" },
+            { "^(.-): throw did not work, check food/money$", "%1 : le lancer n'a pas marché, vérifie nourriture/argent" },
+            { "^(.-): could not set power %((.*)%)$", "%1 : impossible de régler la puissance (%2)" },
+            { "^Done: Index (.-) | (%d+) areas skipped$", "Terminé : Index %1 | %2 zones passées" },
+            { "^Done: Index (.*)$", "Terminé : Index %1" },
+            { "^Index (.-) | target (.*)$", "Index %1 | cible %2" },
+            { "^Loading (.-)%.%.%.$", "Chargement de %1..." },
+            { "^(.-) not found$", "%1 introuvable" },
+            { "^(.-) failed to load$", "%1 n'a pas chargé" },
+            { "^Freeze : (.-) | Group (.*)$", "Gel : %1 | Groupe %2" },
+            { "^Next Freeze : (.-) | Group (.*)$", "Prochain gel : %1 | Groupe %2" },
+            { "^Next Freeze : (.*)$", "Prochain gel : %1" },
+            { "^Aiming (.*)$", "Vise %1" },
+            { "^Piece placed: (.*)$", "Pièce placée : %1" },
+            { "^Advent: claimed (%d+) reward%(s%)$", "Avent : %1 récompense(s) récupérée(s)" },
+            { "^Claimed (%d+) Advent reward%(s%)$", "%1 récompense(s) de l'Avent récupérée(s)" },
+            { "^Target : (.*)$", "Cible : %1" },
+            { "^Pieces : (.*)$", "Pièces : %1" },
+            { "^Active : (.*)$", "Actif : %1" },
+            { "^Config '(.-)' saved$", "Config '%1' sauvegardée" },
+            { "^Config '(.-)' loaded$", "Config '%1' chargée" },
+            { "^Config '(.-)' deleted$", "Config '%1' supprimée" },
+            { "^Auto Load: config '(.-)' loaded$", "Chargement auto : config '%1' chargée" },
+            { "^Disconnected: (.-) | rejoining%.%.%.$", "Déconnecté : %1 | reconnexion..." },
+            { "^User : (.*)$", "Utilisateurs : %1" },
+            { "^Online : (.*)$", "En ligne : %1" },
+            { "^Discord replied (.*)$", "Discord a répondu %1" },
+            { "^Could not set Auto Execute: (.*)$", "Impossible d'activer l'auto-exécution : %1" },
+            { "^rejected: (.*)$", "refusé : %1" },
+            { "^(.-): error$", "%1 : erreur" },
+        }
+
+        local lang = nil
+        pcall(function()
+            if isfile and readfile and isfile("nyxel_lang.txt") then
+                local v = readfile("nyxel_lang.txt")
+                if v == "fr" or v == "en" then lang = v end
+            end
+        end)
+        if not lang then
+            local okL, loc = pcall(function() return lp.LocaleId end)
+            lang = (okL and type(loc) == "string" and loc:sub(1, 2) == "fr") and "fr" or "en"
+        end
+
+        local function tr(s)
+            if lang ~= "fr" or type(s) ~= "string" or s == "" then return s end
+            local d = FR[s]
+            if d then return d end
+            for _, p in ipairs(PAT) do
+                local out, n = string.gsub(s, p[1], p[2], 1)
+                if n > 0 then return out end
+            end
+            return s
+        end
+
+        local src, srcPH, busy = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+        local tracked = setmetatable({}, { __mode = "k" })
+        local function show(o)
+            busy[o] = true
+            pcall(function()
+                if src[o] ~= nil then
+                    local t = tr(src[o])
+                    if o.Text ~= t then o.Text = t end
+                end
+                if srcPH[o] ~= nil then
+                    local t = tr(srcPH[o])
+                    if o.PlaceholderText ~= t then o.PlaceholderText = t end
+                end
+            end)
+            busy[o] = nil
+        end
+        local function hook(o)
+            if tracked[o] then return end
+            local isBox = o:IsA("TextBox")
+            if not (isBox or o:IsA("TextLabel") or o:IsA("TextButton")) then return end
+            tracked[o] = true
+            if isBox then
+                srcPH[o] = o.PlaceholderText
+                o:GetPropertyChangedSignal("PlaceholderText"):Connect(function()
+                    if busy[o] then return end
+                    srcPH[o] = o.PlaceholderText
+                    show(o)
+                end)
+            else
+                src[o] = o.Text
+                o:GetPropertyChangedSignal("Text"):Connect(function()
+                    if busy[o] then return end
+                    src[o] = o.Text
+                    show(o)
+                end)
+            end
+            show(o)
+        end
+        for _, o in ipairs(gui:GetDescendants()) do hook(o) end
+        gui.DescendantAdded:Connect(hook)
+
+        getgenv().__NYXEL_TFFA_LANG = {
+            get = function() return lang end,
+            set = function(v)
+                if v ~= "fr" and v ~= "en" then return end
+                lang = v
+                pcall(function() if writefile then writefile("nyxel_lang.txt", v) end end)
+                for o in pairs(tracked) do
+                    if o.Parent then show(o) end
+                end
+            end,
+        }
+    end)
+    if not okFR then warn("[NYXEL] French mode off: " .. tostring(errFR)) end
+end
+
+
 local WIN_W, WIN_H = 470, 300
 local main = Instance.new("Frame")
 main.Size = UDim2.new(0, WIN_W, 0, WIN_H)
@@ -1339,7 +1584,7 @@ local function trainLoop()
                     task.wait(RETRY)
                 end
             elseif reason then
-                setStatus("Start ditolak: " .. reason, C_WARN)
+                setStatus("Start refused: " .. reason, C_WARN)
                 task.wait(RETRY)
             else
                 started = true
@@ -1889,7 +2134,7 @@ local function doThrow()
         elseif why == "Cooldown" then
             task.wait(0.5)
         else
-            setStatus("Start ditolak: " .. why, C_WARN)
+            setStatus("Start refused: " .. why, C_WARN)
             task.wait(2)
         end
         return
@@ -2842,7 +3087,7 @@ do
             if DC and AC and eco then return true end
 
             local function ambil(label, getter)
-                info("Memuat " .. label .. "...", C_GRAY)
+                info("Loading " .. label .. "...", C_GRAY)
                 local obj
                 local t0 = os.clock()
                 while os.clock() - t0 < 20 do
@@ -2980,7 +3225,7 @@ do
                 if not aktif(token) then return nil end
                 if okP then
                     gagal = 0
-                    info(a.Name .. ": power " .. tostring(hasilP) .. " | kurang " .. sisa, C_GRAY)
+                    info(a.Name .. ": power " .. tostring(hasilP) .. " | left " .. sisa, C_GRAY)
                     local d1 = ambilData()
                     local mulai = d1 and tonumber(d1.Throws) or lastGain
                     local lastTh, gerak, tCand = mulai, os.clock(), os.clock()
@@ -2988,7 +3233,7 @@ do
                         task.wait(1)
                         if State.AutoTrain then
                             applyState("AutoIndex", false)
-                            info("Auto Training menyala, Auto Index dihentikan", C_WARN)
+                            info("Auto Training is on, Auto Index stopped", C_WARN)
                             return nil
                         end
                         if not throwing and not pausing then task.spawn(throwLoop) end
@@ -3029,7 +3274,7 @@ do
         end
 
         local function loopIndex(token)
-            info("Memuat data game...", C_GRAY)
+            info("Loading game data...", C_GRAY)
             if not muat() then
                 if State.AutoIndex then applyState("AutoIndex", false) end
                 info("Game data unreadable (game still loading?)", C_WARN)
@@ -3055,7 +3300,7 @@ do
                     end
                     local target, miss
                     local punya, semua = 0, 0
-                    info("Menghitung Index...", C_GRAY)
+                    info("Counting Index...", C_GRAY)
                     for _, a in ipairs(AC.List) do
                         local m, tot = kurang(a, idxT)
                         semua = semua + tot
@@ -3069,7 +3314,7 @@ do
                         for _ in pairs(lewat) do n = n + 1 end
                         applyState("AutoIndex", false)
                         info("Done: Index " .. punya .. "/" .. semua
-                            .. (n > 0 and (" | " .. n .. " area dilewati") or ""), C_GOOD)
+                            .. (n > 0 and (" | " .. n .. " areas skipped") or ""), C_GOOD)
                         return
                     end
                     info("Index " .. punya .. "/" .. semua .. " | target " .. target.Name, C_GRAY)
@@ -3092,7 +3337,7 @@ do
                 local d0 = ambilData()
                 foodAwal = d0 and tonumber(d0.EquippedFood) or nil
                 foodSekarang, polaIdx, lastFoodTh, failFood = nil, 0, nil, 0
-                info("Memulai Auto Index...", C_GRAY)
+                info("Starting Auto Index...", C_GRAY)
                 task.spawn(function(token)
                     local ok, err = pcall(loopIndex, token)
                     if not ok then
@@ -4097,7 +4342,7 @@ do
             local n = (nameBox.Text or ""):match("^%s*(.-)%s*$")
             if n == "" then n = selected end
             if not n or n == "" then
-                cfgStatus("Isi nama config dulu", C_WARN)
+                cfgStatus("Type a config name first", C_WARN)
                 return
             end
             cfgData.configs[n] = snapshot()
@@ -4155,6 +4400,15 @@ do
         end, C_RED },
     })
     refreshAuto()
+
+    groupTitle(p, "Language")
+    do
+        local sL = section(p, "language langue french francais english anglais")
+        buttonsRow(sL, {
+            { "English", function() local L = getgenv().__NYXEL_TFFA_LANG; if L then L.set("en") end end },
+            { "Fran\u{E7}ais", function() local L = getgenv().__NYXEL_TFFA_LANG; if L then L.set("fr") end end },
+        })
+    end
 
     groupTitle(p, "Visual")
     local v0 = section(p, "performance boost fps booster")
