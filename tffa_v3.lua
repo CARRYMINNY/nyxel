@@ -54,7 +54,7 @@ local THROW_EXTRA = 0.3    -- tambahan setelah waktu terbang
 
 -- switch yang ikut disimpan di config dan status terakhir
 local CONFIG_KEYS = { "AutoTrain", "AutoThrow", "AutoIndex", "AutoBuyFood", "AutoEquipFood", "AutoBar",
-    "AutoSell", "AutoEquip", "AutoFence", "Invisible", "AutoReconnect", "AntiAfk", "ESPPlayer",
+    "AutoSell", "AutoEquip", "AutoFence", "Invisible", "AntiAfk", "ESPPlayer",
     "AutoClaimIndex", "FpsBooster",
     "AutoDFTarget", "AutoDFPlace", "AutoAdvent" }
 
@@ -83,7 +83,7 @@ local C_GRAY = Color3.fromRGB(142, 137, 190)
 local C_WARN = Color3.fromRGB(251, 191, 36)
 local C_GOOD = Color3.fromRGB(74, 222, 128)
 
-local State = { AutoTrain = false, AutoThrow = false, AutoIndex = false, AutoReconnect = false, AutoBuyFood = false, AutoEquipFood = false,
+local State = { AutoTrain = false, AutoThrow = false, AutoIndex = false, AutoBuyFood = false, AutoEquipFood = false,
     AutoBar = false, AutoSell = false, AutoEquip = false, AutoFence = false,
     Invisible = false, AntiAfk = true, ESPPlayer = false,
     AutoClaimIndex = false, FpsBooster = true,
@@ -4344,106 +4344,6 @@ do
     groupTitle(p, "Other")
     local o2 = section(p, "anti afk")
     switchRow(o2, "Anti AFK", "Prevents idle kicks", "AntiAfk", setAntiAfk)
-
-    -- Auto Reconnect
-    do
-        local GuiService = game:GetService("GuiService")
-        local TeleportService = game:GetService("TeleportService")
-        local setAR
-        local conns, percobaan, sedang = {}, {}, false
-
-        local o3 = section(p, "auto reconnect masuk lagi terputus kick disconnect")
-        switchRow(o3, "Auto Reconnect", "Rejoins if you disconnect or get kicked", "AutoReconnect", function(on) setAR(on) end)
-
-        local rrow = Instance.new("Frame")
-        rrow.Size = UDim2.new(1, 0, 0, 26)
-        rrow.BackgroundColor3 = C_ROW
-        rrow.BorderSizePixel = 0
-        rrow.LayoutOrder = nextOrder()
-        rrow.Parent = o3
-        rrow.Visible = TAMPILKAN_STATUS
-        if not TAMPILKAN_STATUS then rrow.Size = UDim2.new(1, 0, 0, 0) end
-        corner(rrow, 8)
-        local arLbl = Instance.new("TextLabel")
-        arLbl.Size = UDim2.new(1, -20, 1, 0)
-        arLbl.Position = UDim2.new(0, 10, 0, 0)
-        arLbl.BackgroundTransparency = 1
-        arLbl.Text = "Auto Reconnect off"
-        arLbl.TextColor3 = C_GRAY
-        arLbl.Font = Enum.Font.Gotham
-        arLbl.TextSize = 9
-        arLbl.TextXAlignment = Enum.TextXAlignment.Left
-        arLbl.TextTruncate = Enum.TextTruncate.AtEnd
-        arLbl.Parent = rrow
-
-        local function info(t, color)
-            arLbl.Text = t
-            arLbl.TextColor3 = color or C_GRAY
-        end
-
-        local function reconnect(alasan)
-            if sedang or not State.AutoReconnect then return end
-            if getgenv().__ThrowToken ~= myToken then return end
-            sedang = true
-
-            -- maksimal 5 percobaan dalam 5 menit, supaya tidak berputar terus
-            local now = os.clock()
-            local baru = {}
-            for _, t in ipairs(percobaan) do
-                if now - t < 300 then baru[#baru + 1] = t end
-            end
-            percobaan = baru
-            if #percobaan >= 5 then
-                sedang = false
-                applyState("AutoReconnect", false)
-                info("Rejoin failed 5 times, Auto Reconnect stopped", C_WARN)
-                return
-            end
-            percobaan[#percobaan + 1] = now
-            info("Disconnected: " .. tostring(alasan):sub(1, 40) .. " | rejoining...", C_WARN)
-
-            -- simpan status dan daftarkan script supaya jalan lagi setelah masuk
-            pcall(saveLastState)
-            -- NYXEL: after the rejoin, re-open the hub (which re-checks the key), never the script directly
-            local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-            if qot then pcall(qot, 'loadstring(game:HttpGet("' .. SCRIPT_BASE .. 'hub.lua"))()') end
-
-            task.wait(3 + #percobaan * 2)
-            if State.AutoReconnect then
-                pcall(function() TeleportService:Teleport(game.PlaceId, lp) end)
-            end
-            task.wait(45)
-            sedang = false -- kalau masih di sini, boleh coba lagi
-        end
-
-        local function putus()
-            for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-            conns = {}
-        end
-
-        setAR = function(on)
-            putus()
-            if not on then
-                info("Auto Reconnect off", C_GRAY)
-                return
-            end
-            conns[#conns + 1] = GuiService.ErrorMessageChanged:Connect(function()
-                local msg = GuiService:GetErrorMessage()
-                if msg ~= "" then task.spawn(reconnect, msg) end
-            end)
-            local ok, overlay = pcall(function()
-                return game:GetService("CoreGui").RobloxPromptGui.promptOverlay
-            end)
-            if ok and overlay then
-                conns[#conns + 1] = overlay.ChildAdded:Connect(function(c)
-                    if c.Name == "ErrorPrompt" then task.spawn(reconnect, "error prompt") end
-                end)
-            end
-            info("Auto Reconnect on", C_GOOD)
-            local sekarang = GuiService:GetErrorMessage()
-            if sekarang ~= "" then task.spawn(reconnect, sekarang) end
-        end
-    end
 
     -- Auto Load Config dipanggil nanti di bagian MULAI lewat fungsi ini
     getgenv().__TFAAutoLoad = function()
