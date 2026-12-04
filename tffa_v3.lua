@@ -54,7 +54,7 @@ local THROW_EXTRA = 0.3    -- tambahan setelah waktu terbang
 
 -- switch yang ikut disimpan di config dan status terakhir
 local CONFIG_KEYS = { "AutoTrain", "AutoThrow", "AutoIndex", "AutoBuyFood", "AutoEquipFood", "AutoBar",
-    "AutoSell", "AutoEquip", "AutoFence", "Invisible", "AutoExec", "AutoReconnect", "AntiAfk", "ESPPlayer",
+    "AutoSell", "AutoEquip", "AutoFence", "Invisible", "AutoReconnect", "AntiAfk", "ESPPlayer",
     "AutoClaimIndex", "FpsBooster",
     "AutoDFTarget", "AutoDFPlace", "AutoAdvent" }
 
@@ -85,7 +85,7 @@ local C_GOOD = Color3.fromRGB(74, 222, 128)
 
 local State = { AutoTrain = false, AutoThrow = false, AutoIndex = false, AutoReconnect = false, AutoBuyFood = false, AutoEquipFood = false,
     AutoBar = false, AutoSell = false, AutoEquip = false, AutoFence = false,
-    Invisible = false, AutoExec = false, AntiAfk = true, ESPPlayer = false,
+    Invisible = false, AntiAfk = true, ESPPlayer = false,
     AutoClaimIndex = false, FpsBooster = true,
     AutoDFTarget = false, AutoDFPlace = false, AutoAdvent = false }
 
@@ -2396,90 +2396,11 @@ local function setAntiAfk(on)
     end
 end
 
-local queuedThisRun = false
-
 local function saveLastState()
     if not writefile then return end
     local data = {}
     for _, k in ipairs(CONFIG_KEYS) do data[k] = State[k] == true end
     pcall(function() writefile(LASTSTATE_FILE, HttpService:JSONEncode(data)) end)
-end
-
-local execLbl
-local function execInfo(t, color)
-    if execLbl and execLbl.Parent then
-        execLbl.Text = t
-        execLbl.TextColor3 = color or C_GRAY
-    end
-    setStatus(t, color)
-end
-
-local AUTOEXEC_FLAG = "NYXEL_TFFA_autoexec.txt"
-local function tulisFlag(v)
-    if writefile then pcall(writefile, AUTOEXEC_FLAG, v and "1" or "0") end
-end
-
--- kode yang dijalankan executor setelah pindah server
-local function buildQueued()
-    local files = {}
-    for _, f in ipairs(SCRIPT_FILES) do files[#files + 1] = string.format("%q", SCRIPT_BASE .. f) end
-    return table.concat({
-        'if not (isfile and isfile("' .. AUTOEXEC_FLAG .. '") and readfile("' .. AUTOEXEC_FLAG .. '") == "1") then return end',
-        'getgenv().ThrowAutoStart = true',
-        'if not game:IsLoaded() then game.Loaded:Wait() end',
-        'task.wait(3)',
-        'if isfile and readfile and isfile("nyxel_tffa_v3.lua") then local f = loadstring(readfile("nyxel_tffa_v3.lua")); if f then f(); return end end',
-        'local urls = {' .. table.concat(files, ", ") .. '}',
-        'for _, u in ipairs(urls) do',
-        '    local ok, src = pcall(function() return game:HttpGet(u) end)',
-        '    if ok and type(src) == "string" and #src > 2000 then',
-        '        local fn = loadstring(src)',
-        '        if fn then',
-        '            fn()',
-        '            return',
-        '        end',
-        '    end',
-        'end',
-        'warn("[NYXEL] Auto Execute could not download the script")',
-    }, "\n")
-end
-
-local function setAutoExec(on, awal)
-    getgenv().__ExecLoop = (getgenv().__ExecLoop or 0) + 1
-    if not on then
-        if not awal then
-            tulisFlag(false)
-            execInfo("Auto Execute off", C_GRAY)
-        end
-        return
-    end
-
-    local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-    if not qot then
-        forceOff("AutoExec")
-        execInfo("This executor has no queue_on_teleport", C_WARN)
-        return
-    end
-
-    tulisFlag(true)
-    if not queuedThisRun then
-        local okQ, errQ = pcall(qot, buildQueued())
-        if not okQ then
-            forceOff("AutoExec")
-            execInfo("Could not set Auto Execute: " .. tostring(errQ), C_WARN)
-            return
-        end
-        queuedThisRun = true
-    end
-
-    local myLoop = getgenv().__ExecLoop
-    task.spawn(function()
-        while State.AutoExec and getgenv().__ExecLoop == myLoop and getgenv().__ThrowToken == myToken do
-            saveLastState()
-            task.wait(5)
-        end
-    end)
-    execInfo("Auto Execute on (runs again after a server hop)", C_GOOD)
 end
 
 -- ===== ISI HALAMAN =====
@@ -4421,29 +4342,6 @@ do
     switchRow(v3, "Invisible", "Hides your character (client side)", "Invisible", setInvisible)
 
     groupTitle(p, "Other")
-    local o1 = section(p, "auto execute")
-    switchRow(o1, "Auto Execute", "Re-runs the script after a rejoin or teleport", "AutoExec", setAutoExec)
-    local erow = Instance.new("Frame")
-    erow.Size = UDim2.new(1, 0, 0, 26)
-    erow.BackgroundColor3 = C_ROW
-    erow.BorderSizePixel = 0
-    erow.LayoutOrder = nextOrder()
-    erow.Parent = o1
-    erow.Visible = TAMPILKAN_STATUS
-    if not TAMPILKAN_STATUS then erow.Size = UDim2.new(1, 0, 0, 0) end
-    corner(erow, 8)
-    execLbl = Instance.new("TextLabel")
-    execLbl.Size = UDim2.new(1, -20, 1, 0)
-    execLbl.Position = UDim2.new(0, 10, 0, 0)
-    execLbl.BackgroundTransparency = 1
-    execLbl.Text = State.AutoExec and "Auto Execute on" or "Auto Execute off"
-    execLbl.TextColor3 = C_GRAY
-    execLbl.Font = Enum.Font.Gotham
-    execLbl.TextSize = 9
-    execLbl.TextXAlignment = Enum.TextXAlignment.Left
-    execLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    execLbl.Parent = erow
-
     local o2 = section(p, "anti afk")
     switchRow(o2, "Anti AFK", "Prevents idle kicks", "AntiAfk", setAntiAfk)
 
@@ -4506,11 +4404,9 @@ do
 
             -- simpan status dan daftarkan script supaya jalan lagi setelah masuk
             pcall(saveLastState)
+            -- NYXEL: after the rejoin, re-open the hub (which re-checks the key), never the script directly
             local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-            if qot and not queuedThisRun then
-                tulisFlag(true)
-                if pcall(qot, buildQueued()) then queuedThisRun = true end
-            end
+            if qot then pcall(qot, 'loadstring(game:HttpGet("' .. SCRIPT_BASE .. 'hub.lua"))()') end
 
             task.wait(3 + #percobaan * 2)
             if State.AutoReconnect then
@@ -4580,7 +4476,6 @@ end)
 -- ===== MULAI =====
 setAntiAfk(State.AntiAfk)
 if State.FpsBooster then setFpsBooster(true) end
-setAutoExec(State.AutoExec, true)
 setTab("Main")
 
 do
